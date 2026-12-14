@@ -13,6 +13,8 @@
     border-radius: var(--border-radius-base);
 
     &-content {
+        // 弹层挂在 body 下，必须高于 Dialog 的 z-index 50，否则显示在弹窗后面
+        z-index: 60;
         background-color: var(--color-fill-2);
         box-shadow: var(--shadow-6);
         border-radius: var(--border-radius-medium);

@@ -11,12 +11,17 @@
             <!-- 窗口 -->
             <DialogContent 
                 class="ui-dialog-content" 
+                :class="{ 'is-draggable': draggable, 'is-dragging': isDragging }"
                 :style="contentStyles"
                 @escape-key-down="onEscapeKeyDown"
                 @pointer-down-outside="onClickOverlay"
             >
                 <!-- 头栏 -->
-                <div class="ui-dialog-header">
+                <div 
+                    ref="headerEl"
+                    class="ui-dialog-header"
+                    @pointerdown="onHeaderPointerDown"
+                >
                     <!-- 标题 -->
                     <DialogTitle class="ui-dialog-header_title">
                         <slot name="title">
@@ -60,7 +65,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, reactive, ref, useTemplateRef, watch } from 'vue';
 import { DialogRoot, DialogContent, DialogDescription, DialogPortal, DialogOverlay, DialogTitle, DialogTrigger } from 'reka-ui';
 import { X } from 'lucide-vue-next';
 import { Button } from '../Button';
@@ -95,6 +100,8 @@ interface DialogProps {
     escToClose?: boolean;
     // 是否点击遮罩层可以关闭对话框
     overlayToClose?: boolean;
+    // 是否支持拖动头栏移动窗口
+    draggable?: boolean;
     // 取消回调
     onCancel?: () => boolean | Promise<boolean>;
     // 确定回调
@@ -107,6 +114,7 @@ const props = withDefaults(defineProps<DialogProps>(), {
     confirmText: '确定',
     cancelText: '取消',
     closable: true,
+    draggable: false,
 });
 
 const emits = defineEmits<{
@@ -125,7 +133,14 @@ defineExpose({
 // 监听可见状态
 watch(visible, (value) => {
     if (!value) {
+        window.removeEventListener('resize', onWindowResize)
         emits('close')
+    } else {
+        // 每次打开都回到居中位置
+        dragOffset.x = 0
+        dragOffset.y = 0
+        openedAt = performance.now()
+        window.addEventListener('resize', onWindowResize)
     }
 })
 
@@ -134,9 +149,96 @@ const contentStyles = computed(() => {
     if (typeof props.width == 'number') {
         width = props.width + 'px'
     }
-    return { 
-        width
+    if (!props.draggable) {
+        return { width }
     }
+    return { 
+        width,
+        transform: `translate(calc(-50% + ${dragOffset.x}px), calc(-50% + ${dragOffset.y}px))`
+    }
+})
+
+// 拖动头栏移动窗口
+const headerEl = useTemplateRef<HTMLElement>('headerEl')
+const isDragging = ref(false)
+const dragOffset = reactive({ x: 0, y: 0 })
+const dragStart = { x: 0, y: 0, ox: 0, oy: 0, pointerId: -1 }
+// 拖动开始时记录的内容尺寸，用于计算可移动范围
+const dragSize = { width: 0, height: 0 }
+// 入场动画期间 animation 会覆盖内联 transform，这段时间内忽略拖动
+let openedAt = 0
+
+// 弹窗以视口居中为基准，偏移对称限制在 ±(视口 - 尺寸) / 2，移不出窗口
+function clampOffset(x: number, y: number) {
+    const maxX = Math.max(0, (window.innerWidth - dragSize.width) / 2)
+    const maxY = Math.max(0, (window.innerHeight - dragSize.height) / 2)
+    return {
+        x: Math.min(Math.max(x, -maxX), maxX),
+        y: Math.min(Math.max(y, -maxY), maxY),
+    }
+}
+
+function onWindowResize() {
+    const next = clampOffset(dragOffset.x, dragOffset.y)
+    dragOffset.x = next.x
+    dragOffset.y = next.y
+}
+
+function onHeaderPointerDown(event: PointerEvent) {
+    if (!props.draggable || event.button !== 0) return
+    if (performance.now() - openedAt < 250) return
+    // 头栏里的按钮等交互元素不触发拖动
+    const target = event.target as HTMLElement
+    if (target.closest('button, a, input, textarea, select, [contenteditable="true"]')) return
+    const header = event.currentTarget as HTMLElement
+    const content = header.closest('.ui-dialog-content')
+    if (content) {
+        const rect = content.getBoundingClientRect()
+        dragSize.width = rect.width
+        dragSize.height = rect.height
+    }
+    isDragging.value = true
+    dragStart.x = event.clientX
+    dragStart.y = event.clientY
+    dragStart.ox = dragOffset.x
+    dragStart.oy = dragOffset.y
+    dragStart.pointerId = event.pointerId
+    header.setPointerCapture(event.pointerId)
+    // move/up 挂 window，指针移出头栏或捕获失效时也能继续
+    window.addEventListener('pointermove', onDragPointerMove)
+    window.addEventListener('pointerup', onDragPointerUp)
+    window.addEventListener('pointercancel', onDragPointerUp)
+    event.preventDefault()
+}
+
+function onDragPointerMove(event: PointerEvent) {
+    if (!isDragging.value || event.pointerId !== dragStart.pointerId) return
+    const next = clampOffset(
+        dragStart.ox + event.clientX - dragStart.x,
+        dragStart.oy + event.clientY - dragStart.y,
+    )
+    dragOffset.x = next.x
+    dragOffset.y = next.y
+}
+
+function onDragPointerUp(event: PointerEvent) {
+    if (event.pointerId !== dragStart.pointerId) return
+    isDragging.value = false
+    dragStart.pointerId = -1
+    window.removeEventListener('pointermove', onDragPointerMove)
+    window.removeEventListener('pointerup', onDragPointerUp)
+    window.removeEventListener('pointercancel', onDragPointerUp)
+    const header = headerEl.value
+    if (header?.hasPointerCapture(event.pointerId)) {
+        header.releasePointerCapture(event.pointerId)
+    }
+}
+
+onBeforeUnmount(() => {
+    window.removeEventListener('resize', onWindowResize)
+    window.removeEventListener('pointermove', onDragPointerMove)
+    window.removeEventListener('pointerup', onDragPointerUp)
+    window.removeEventListener('pointercancel', onDragPointerUp)
 })
 
 // 键盘 ESC 关闭
@@ -248,6 +350,25 @@ async function onClickConfirm(event: PointerEvent) {
         }
         &[data-state="closed"] {
             animation: ui-dialog-hide 0.2s ease-in;
+        }
+
+        &.is-draggable .ui-dialog-header {
+            cursor: grab;
+            user-select: none;
+            touch-action: none;
+            // 负边距扩大抓取热区，不改变布局
+            margin: calc(var(--size-3) * -1) calc(var(--size-4) * -1);
+            padding: var(--size-3) var(--size-4);
+            border-radius: var(--border-radius-base);
+        }
+
+        &.is-dragging {
+            user-select: none;
+            // 拖动时不能有过渡，否则位置会滞后指针
+            transition: none;
+            .ui-dialog-header {
+                cursor: grabbing;
+            }
         }
     }
 

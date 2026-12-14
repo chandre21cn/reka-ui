@@ -4,15 +4,15 @@ type __VLS_Slots = {} & {
     default?: (props: typeof __VLS_1) => any;
 };
 declare const __VLS_base: import('vue').DefineComponent<ZoomProps, ZoomExpose, {}, {}, {}, import('vue').ComponentOptionsMixin, import('vue').ComponentOptionsMixin, {} & {
-    right: (event: KeyboardEvent | MouseEvent) => any;
-    left: (event: KeyboardEvent | MouseEvent) => any;
     change: (data: ZoomData) => any;
     wheel: (event: WheelEvent) => any;
+    right: (event: MouseEvent | KeyboardEvent) => any;
+    left: (event: MouseEvent | KeyboardEvent) => any;
 }, string, import('vue').PublicProps, Readonly<ZoomProps> & Readonly<{
-    onRight?: ((event: KeyboardEvent | MouseEvent) => any) | undefined;
-    onLeft?: ((event: KeyboardEvent | MouseEvent) => any) | undefined;
     onChange?: ((data: ZoomData) => any) | undefined;
     onWheel?: ((event: WheelEvent) => any) | undefined;
+    onRight?: ((event: MouseEvent | KeyboardEvent) => any) | undefined;
+    onLeft?: ((event: MouseEvent | KeyboardEvent) => any) | undefined;
 }>, {
     enable: boolean;
     maxScale: number;

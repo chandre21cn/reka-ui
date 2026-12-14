@@ -12,6 +12,7 @@ interface DialogProps {
     cancelText?: string;
     escToClose?: boolean;
     overlayToClose?: boolean;
+    draggable?: boolean;
     onCancel?: () => boolean | Promise<boolean>;
     onConfirm?: () => boolean | Promise<boolean>;
 }
@@ -40,6 +41,7 @@ declare const __VLS_base: import('vue').DefineComponent<DialogProps, {
     closable: boolean;
     confirmText: string;
     cancelText: string;
+    draggable: boolean;
 }, {}, {}, {}, string, import('vue').ComponentProvideOptions, false, {}, any>;
 declare const __VLS_export: __VLS_WithSlots<typeof __VLS_base, __VLS_Slots>;
 declare const _default: typeof __VLS_export;
