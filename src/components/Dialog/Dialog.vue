@@ -154,7 +154,10 @@ const contentStyles = computed(() => {
     }
     return { 
         width,
-        transform: `translate(calc(-50% + ${dragOffset.x}px), calc(-50% + ${dragOffset.y}px))`
+        // 偏移写成 CSS 变量：入场/出场动画的 keyframes 也引用它，关闭时保持在当前位置
+        '--ui-dialog-drag-x': `${dragOffset.x}px`,
+        '--ui-dialog-drag-y': `${dragOffset.y}px`,
+        transform: 'translate(calc(-50% + var(--ui-dialog-drag-x)), calc(-50% + var(--ui-dialog-drag-y)))',
     }
 })
 

@@ -94,25 +94,26 @@
 
 
 
+// 拖动偏移用 CSS 变量参与动画，关闭时从当前位置淡出而不是跳回居中
 @keyframes ui-dialog-show {
     from {
         opacity: 0;
-        transform: translate(-50%, -48%) scale(0.95);
+        transform: translate(calc(-50% + var(--ui-dialog-drag-x, 0px)), calc(-48% + var(--ui-dialog-drag-y, 0px))) scale(0.95);
     }
     to {
         opacity: 1;
-        transform: translate(-50%, -50%) scale(1);
+        transform: translate(calc(-50% + var(--ui-dialog-drag-x, 0px)), calc(-50% + var(--ui-dialog-drag-y, 0px))) scale(1);
     }
 }
 
 @keyframes ui-dialog-hide {
     from {
         opacity: 1;
-        transform: translate(-50%, -50%) scale(1);
+        transform: translate(calc(-50% + var(--ui-dialog-drag-x, 0px)), calc(-50% + var(--ui-dialog-drag-y, 0px))) scale(1);
     }
     to {
         opacity: 0;
-        transform: translate(-50%, -48%) scale(0.95);
+        transform: translate(calc(-50% + var(--ui-dialog-drag-x, 0px)), calc(-48% + var(--ui-dialog-drag-y, 0px))) scale(0.95);
     }
 }
 

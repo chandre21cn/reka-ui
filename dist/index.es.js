@@ -114,7 +114,9 @@ var K = /* @__PURE__ */ u({
 			let e = "auto";
 			return typeof d.width == "number" && (e = d.width + "px"), d.draggable ? {
 				width: e,
-				transform: `translate(calc(-50% + ${g.x}px), calc(-50% + ${g.y}px))`
+				"--ui-dialog-drag-x": `${g.x}px`,
+				"--ui-dialog-drag-y": `${g.y}px`,
+				transform: "translate(calc(-50% + var(--ui-dialog-drag-x)), calc(-50% + var(--ui-dialog-drag-y)))"
 			} : { width: e };
 		}), m = L("headerEl"), h = D(!1), g = E({
 			x: 0,
